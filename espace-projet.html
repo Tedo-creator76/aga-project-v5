@@ -154,6 +154,47 @@ section{padding:clamp(72px,10vw,120px) 0}
   </div>
  </div>
 </section>
+<style>
+.depot{padding:72px 0;background:var(--paper)}
+.depot .wrap{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:48px}
+.depot form{background:#fff;border:1px solid var(--line);border-radius:14px;padding:28px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.depot label{display:grid;gap:6px;font-size:14px;font-weight:600}
+.depot input,.depot textarea{font:inherit;font-size:16px;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--paper);min-height:48px;width:100%}
+.depot .full{grid-column:1/-1}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:22px;text-align:center;color:var(--mute);cursor:pointer}
+.drop.on{border-color:var(--blue);background:#145cff0d}
+.files{list-style:none;margin:8px 0 0;padding:0;font-size:14px;display:grid;gap:4px;text-align:left}
+#dmsg{font-size:14px;margin:0}
+.hp{position:absolute;left:-9999px}
+@media(max-width:900px){.depot .wrap{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.depot form{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="depot" id="deposer">
+ <div class="wrap">
+  <div>
+   <p class="kicker">Dépôt de documents</p>
+   <h2>Transmettez vos pièces en toute sécurité.</h2>
+   <p class="lead" style="margin-top:16px">Plans, CCTP, devis, PV, photos : vos fichiers sont rangés directement dans l'espace documentaire de votre opération. AGA PROJECT est prévenu à chaque dépôt.</p>
+   <ul style="margin:22px 0 0;padding-left:18px;color:var(--mute);font-size:15px;display:grid;gap:6px">
+    <li>10 fichiers par envoi, 15 Mo au total</li>
+    <li>PDF, DWG, DXF, Word, Excel, images, ZIP</li>
+    <li>Nommez vos fichiers selon la codification transmise si vous l'avez</li>
+   </ul>
+  </div>
+  <form id="depot" novalidate>
+   <label>Code d'opération<input id="d-code" autocomplete="off" placeholder="Ex. TLN" style="text-transform:uppercase"></label>
+   <label>Nom et prénom<input id="d-nom" autocomplete="name"></label>
+   <label>Société<input id="d-soc" autocomplete="organization"></label>
+   <label>E-mail<input id="d-mail" type="email" autocomplete="email"></label>
+   <label class="hp" aria-hidden="true">Site<input id="d-site" tabindex="-1" autocomplete="off"></label>
+   <div class="full"><div class="drop" id="drop" tabindex="0" role="button" aria-label="Choisir les fichiers à déposer"><b>Glissez vos fichiers ici</b> ou cliquez pour les choisir<input id="d-files" type="file" multiple hidden accept=".pdf,.dwg,.dxf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.heic,.zip"><ul class="files" id="flist"></ul></div></div>
+   <label class="full">Message (facultatif)<textarea id="d-msg" rows="3" placeholder="Objet du dépôt, lot, indice…"></textarea></label>
+   <p class="full" style="font-size:13px;color:var(--mute);margin:0">Vos données et fichiers servent uniquement au suivi de votre opération. Voir la <a href="/confidentialite" style="color:var(--blue)">politique de confidentialité</a>.</p>
+   <div class="full"><button class="btn pri" type="submit" id="d-btn">Déposer les documents ↗</button></div>
+   <p class="full" id="dmsg" role="status"></p>
+  </form>
+ </div>
+</section>
 
 </main>
 <footer class="foot">
@@ -198,6 +239,36 @@ section{padding:clamp(72px,10vw,120px) 0}
   if(!k){m.style.color='#8a1c1c';m.textContent='Saisissez votre code d\u2019opération.';c.focus();return}
   if(!u){m.style.color='#8a1c1c';m.textContent='Code inconnu. Vérifiez-le ou demandez un accès à AGA PROJECT.';return}
   m.style.color='';m.textContent='Ouverture de votre espace\u2026';window.open(u,'_blank','noopener')||(location.href=u)});
+ /* Dépôt de documents → scénario n8n → OneDrive. Renseigner l'adresse du webhook de production n8n. */
+ const DEPOT_URL='';
+ const df=document.getElementById('depot'),inp=document.getElementById('d-files'),drop=document.getElementById('drop'),fl=document.getElementById('flist'),dm=document.getElementById('dmsg'),btn=document.getElementById('d-btn');
+ let files=[];const MAXN=10,MAXB=15*1024*1024;
+ const show=()=>{fl.innerHTML='';files.forEach(f=>{const li=document.createElement('li');li.textContent=f.name+' · '+(f.size/1048576).toFixed(1)+' Mo';fl.appendChild(li)})};
+ const add=l=>{files=files.concat([...l]).slice(0,MAXN);show()};
+ drop.addEventListener('click',e=>{if(e.target!==inp)inp.click()});
+ drop.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();inp.click()}});
+ inp.addEventListener('change',()=>add(inp.files));
+ ['dragenter','dragover'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('on')}));
+ ['dragleave','drop'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove('on')}));
+ drop.addEventListener('drop',e=>add(e.dataTransfer.files));
+ const err=t=>{dm.style.color='#8a1c1c';dm.textContent=t};
+ df.addEventListener('submit',async e=>{e.preventDefault();
+  const v=id=>document.getElementById(id).value.trim();
+  const code=v('d-code').toUpperCase();
+  if(!/^[A-Z0-9]{2,6}$/.test(code))return err('Indiquez votre code d’opération (communiqué par AGA PROJECT).');
+  if(!v('d-nom'))return err('Indiquez votre nom.');
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v('d-mail')))return err('Indiquez une adresse e-mail valide.');
+  if(!files.length)return err('Ajoutez au moins un fichier.');
+  if(files.reduce((a,f)=>a+f.size,0)>MAXB)return err('L’envoi dépasse 15 Mo : répartissez vos fichiers en plusieurs dépôts.');
+  if(!DEPOT_URL)return err('Le dépôt en ligne est en cours d’activation. En attendant, envoyez vos fichiers à contact@agaproject.fr.');
+  const fd=new FormData();fd.append('code',code);fd.append('nom',v('d-nom'));fd.append('societe',v('d-soc'));fd.append('email',v('d-mail'));fd.append('message',v('d-msg'));fd.append('site',v('d-site'));
+  files.forEach(f=>fd.append('fichiers',f,f.name));
+  btn.disabled=true;dm.style.color='';dm.textContent='Envoi en cours…';
+  try{const r=await fetch(DEPOT_URL,{method:'POST',body:fd});if(!r.ok)throw 0;
+   dm.style.color='#0a5a52';dm.textContent='Dépôt reçu : '+files.length+' fichier(s). AGA PROJECT en est informé.';df.reset();files=[];show()}
+  catch(x){err('L’envoi n’a pas abouti. Réessayez ou écrivez à contact@agaproject.fr.')}
+  finally{btn.disabled=false}
+ });
 }
 </script>
 
