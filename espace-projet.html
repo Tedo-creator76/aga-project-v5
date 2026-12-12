@@ -138,12 +138,19 @@ section{padding:clamp(72px,10vw,120px) 0}
   </div>
   <div class="box">
    <h2>Accès client</h2>
-   <p>L'espace projet est réservé aux maîtres d'ouvrage et partenaires d'une opération suivie par AGA PROJECT. Les identifiants sont transmis au lancement de la mission.</p>
-   <p style="background:var(--paper);border-radius:8px;padding:14px;color:var(--ink)">La connexion en ligne ouvre avec les premières opérations suivies sur la plateforme. Votre lien d'accès personnel vous est envoyé par e-mail.</p>
+   <p>Votre espace documentaire est hébergé sur Microsoft OneDrive. Saisissez le code d'opération communiqué par AGA PROJECT, ou ouvrez OneDrive avec le compte Microsoft auquel l'invitation a été envoyée.</p>
+   <form id="acces" novalidate style="display:grid;gap:10px">
+    <label for="code" style="font-size:14px;font-weight:600">Code d'opération</label>
+    <input id="code" autocomplete="off" autocapitalize="characters" placeholder="Ex. TLN" style="font:inherit;font-size:16px;padding:12px 14px;border:1px solid var(--line);border-radius:8px;min-height:48px;text-transform:uppercase">
+    <button class="btn pri" type="submit" style="justify-content:center">Ouvrir mon espace documentaire →</button>
+    <p id="msg" role="status" style="font-size:14px;margin:0"></p>
+   </form>
+   <a class="btn line" href="https://onedrive.live.com/" target="_blank" rel="noopener" style="justify-content:center">Ouvrir OneDrive</a>
    <hr>
-   <p>Pas encore d'accès ou identifiants perdus ?</p>
+   <p>Pas encore d'accès ou code perdu ?</p>
    <a class="btn line" href="mailto:contact@agaproject.fr?subject=Demande%20d%27acc%C3%A8s%20%C3%A0%20l%27espace%20client">Demander un accès</a>
    <p style="font-size:13px">contact@agaproject.fr · 07 44 83 61 24</p>
+  </div>
   </div>
  </div>
 </section>
@@ -178,6 +185,19 @@ section{padding:clamp(72px,10vw,120px) 0}
  const top=document.getElementById('top'),b=document.getElementById('burger');
  b.addEventListener('click',()=>{const o=top.classList.toggle('open');b.setAttribute('aria-expanded',o);b.setAttribute('aria-label',o?'Fermer le menu':'Ouvrir le menu')});
  document.querySelectorAll('#nav a').forEach(a=>a.addEventListener('click',()=>{top.classList.remove('open');b.setAttribute('aria-expanded',false)}));
+}
+</script>
+
+<script>
+{
+ /* Espaces documentaires OneDrive : code d'opération -> lien de partage « Personnes spécifiques ».
+    Seules les personnes invitées peuvent ouvrir ces liens. */
+ const ESPACES={};
+ const f=document.getElementById('acces'),c=document.getElementById('code'),m=document.getElementById('msg');
+ f.addEventListener('submit',e=>{e.preventDefault();const k=c.value.trim().toUpperCase();const u=ESPACES[k];
+  if(!k){m.style.color='#8a1c1c';m.textContent='Saisissez votre code d\u2019opération.';c.focus();return}
+  if(!u){m.style.color='#8a1c1c';m.textContent='Code inconnu. Vérifiez-le ou demandez un accès à AGA PROJECT.';return}
+  m.style.color='';m.textContent='Ouverture de votre espace\u2026';window.open(u,'_blank','noopener')||(location.href=u)});
 }
 </script>
 
